@@ -6,6 +6,7 @@ export_credentials.cfg
 
 # Built game. Share it through a GitHub release instead.
 dist/
+build/
 *.exe
 *.pck
 *.zip

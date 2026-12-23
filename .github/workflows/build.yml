@@ -1,0 +1,120 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  GODOT_VERSION: 4.8-stable
+  # From the release page. Update both when changing GODOT_VERSION.
+  GODOT_SHA256: df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
+  TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+
+jobs:
+  build:
+    name: Test and export
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cache Godot and export templates
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-windows-x64-arm64
+
+      - name: Download Godot and export templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash .github/scripts/install-godot.sh
+
+      - name: Import assets
+        run: ~/godot/godot --headless --import
+
+      - name: Run tests
+        timeout-minutes: 10
+        run: ~/godot/godot --headless --script tests/run.gd
+
+      - name: Export x64 and ARM64
+        run: bash .github/scripts/export.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Oborozuki-Battle-x64
+          path: build/x64/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Oborozuki-Battle-ARM64
+          path: build/ARM64/
+          if-no-files-found: error
+
+  launch:
+    name: Launch on Windows ${{ matrix.arch }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+          - arch: ARM64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Oborozuki-Battle-${{ matrix.arch }}
+          path: game
+
+      # Runners have no usable GPU, so this checks that the EXE and PCK start, not the graphics.
+      - name: Start the game and let it run for 120 frames
+        shell: pwsh
+        run: |
+          $game = Start-Process "game\Oborozuki Battle.exe" -ArgumentList '--headless','--quit-after','120','--log-file',"$pwd\game.log" -PassThru
+          $null = $game.Handle
+          if (-not $game.WaitForExit(120000)) { $game.Kill(); throw "The game did not close by itself." }
+          Get-Content game.log
+          if ($game.ExitCode -ne 0) { throw "The game exited with code $($game.ExitCode)." }
+          if (Select-String game.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw "The game reported errors." }
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: launch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: packages
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd packages
+          for arch in x64 ARM64; do
+            (cd "Oborozuki-Battle-$arch" && zip -9 -r "../Oborozuki-Battle-$arch.zip" .)
+          done
+          gh release create "$TAG" Oborozuki-Battle-x64.zip Oborozuki-Battle-ARM64.zip \
+            --verify-tag --title "Oborozuki Battle $TAG" --generate-notes

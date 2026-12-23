@@ -1,4 +1,7 @@
-OBOROZUKI BATTLE   |   Windows ARM64
+OBOROZUKI BATTLE   |   Windows x64 and ARM64
+
+Download the x64 ZIP for most PCs (Intel or AMD). Use the ARM64 ZIP
+for Windows on Arm, such as Snapdragon laptops.
 
 Extract the ZIP first. Keep Oborozuki Battle.exe and Oborozuki Battle.pck
 together. Launch the EXE to play offline. No editor or account needed.
@@ -175,11 +178,15 @@ Third-party notices: https://github.com/godotengine/godot/blob/4.8-stable/COPYRI
 
 DEVELOPMENT (source folder only)
 Open project.godot in Godot 4.8 stable and press F5.
-Use the matching export templates and Windows ARM64 release preset.
+Use the matching export templates. There are two release presets,
+Windows x64 and Windows ARM64.
 Run from the project folder with the Godot console executable:
   godot --headless --script tests\run.gd
   godot --headless --fixed-fps 60 --script tests\devices.gd
   godot --headless --export-release "Windows ARM64" "dist\Oborozuki Battle.exe"
+  godot --headless --export-release "Windows x64" "dist\x64\Oborozuki Battle.exe"
 Music and effects are built by audio\compose.py (Python, NumPy, FFmpeg).
-Create dist before exporting. Include this file and
+Create dist and dist\x64 before exporting. Include this file and
 ui\OFL.txt (as Kanit-OFL.txt) beside the EXE and PCK.
+GitHub Actions tests and builds both versions on every push to main.
+Pushing a tag such as v1.0.0 also publishes them as a release.
