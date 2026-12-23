@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="SpriteFrames" path="res://characters/magician/magician.tres" id="1"]
+
+[node name="Magician" type="AnimatedSprite2D"]
+scale = Vector2(0.43, 0.43)
+sprite_frames = ExtResource("1")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(0, -144)
