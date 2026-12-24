@@ -6,6 +6,8 @@ An anime-style, side-scrolling beat 'em up for Windows. Fight from an apple orch
 
 > [!NOTE]
 > **This game was made entirely with GitHub Copilot.** The code, artwork, animation, music, tests and build pipeline were all created by prompting Copilot. A human chose the direction, playtested and asked for changes.
+>
+> [Behind the scenes in the GitHub Copilot app](docs/behind-the-scence-in-github-copilot-app.md): How Copilot drew the sprites, and how a human with a red pen helped fix them.
 
 ![Title screen with Ren the Swordman](docs/screenshots/title.jpg)
 
